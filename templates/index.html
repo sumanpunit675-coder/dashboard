@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DataView — Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0c12;
+    --surface: #11141e;
+    --surface2: #181c2a;
+    --border: #1e2436;
+    --accent: #4f8cff;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --accent4: #fb923c;
+    --accent5: #f472b6;
+    --text: #e8eaf2;
+    --muted: #6b7394;
+    --danger: #f87171;
+    --card-radius: 16px;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- HEADER ---- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,12,18,0.92);
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    font-family: var(--font-head);
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  /* ---- MAIN ---- */
+  .main { max-width: 1440px; margin: 0 auto; padding: 40px 40px; }
+
+  /* ---- UPLOAD ZONE ---- */
+  .upload-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    gap: 32px;
+    animation: fadeIn 0.6s ease;
+  }
+  .upload-hero {
+    text-align: center;
+  }
+  .upload-hero h1 {
+    font-family: var(--font-head);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+  }
+  .upload-hero p {
+    color: var(--muted);
+    font-size: 1.1rem;
+    max-width: 440px;
+    margin: 0 auto;
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  .drop-zone {
+    width: 100%;
+    max-width: 580px;
+    border: 2px dashed var(--border);
+    border-radius: 24px;
+    padding: 56px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    background: var(--surface);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(79,140,255,0.06);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 60px rgba(79,140,255,0.1);
+  }
+  .drop-icon {
+    font-size: 3.5rem;
+    margin-bottom: 16px;
+    display: block;
+  }
+  .drop-zone h3 {
+    font-family: var(--font-head);
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .drop-zone p {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .file-input { display: none; }
+  .btn-upload {
+    margin-top: 20px;
+    padding: 12px 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-block;
+  }
+  .btn-upload:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  .formats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .format-tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  /* ---- LOADING ---- */
+  .loading-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(10,12,18,0.85);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    backdrop-filter: blur(6px);
+  }
+  .loading-overlay.active { display: flex; }
+  .spinner {
+    width: 52px; height: 52px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    color: var(--muted);
+  }
+
+  /* ---- DASHBOARD ---- */
+  #dashboard { display: none; animation: fadeUp 0.5s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .dash-header h2 {
+    font-family: var(--font-head);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .filename-badge {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: rgba(79,140,255,0.1);
+    border: 1px solid rgba(79,140,255,0.2);
+    padding: 5px 14px;
+    border-radius: 20px;
+  }
+  .btn-new {
+    padding: 9px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-new:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- KPI CARDS ---- */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-color, var(--accent));
+  }
+  .kpi-label {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--accent-color, var(--accent));
+  }
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ---- TABS ---- */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 28px;
+    width: fit-content;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 8px 18px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+  /* ---- GRID LAYOUTS ---- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px,1fr)); gap: 20px; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .main { padding: 24px 20px; }
+    .header { padding: 16px 20px; }
+  }
+
+  /* ---- CHART CARD ---- */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 24px;
+    transition: box-shadow 0.2s ease;
+  }
+  .chart-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+  .chart-card.span-2 { grid-column: span 2; }
+  .chart-title {
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .chart-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-family: var(--font-mono);
+  }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 320px; }
+  .chart-wrap.short { height: 180px; }
+
+  /* ---- DATA TABLE ---- */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+  }
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .table-toolbar h3 {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .search-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    width: 220px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--muted); }
+  .table-scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead { position: sticky; top: 0; z-index: 2; }
+  th {
+    background: var(--surface2);
+    padding: 11px 14px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(30,36,54,0.6);
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  tr:hover td { background: var(--surface2); }
+  .null-cell { color: var(--muted); font-style: italic; }
+
+  /* ---- STATS TABLE ---- */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr)); gap: 20px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+  }
+  .stat-card-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stat-col-name {
+    font-family: var(--font-head);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .type-tag {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 3px 9px;
+    border-radius: 10px;
+    text-transform: uppercase;
+  }
+  .type-num { background: rgba(79,140,255,0.15); color: var(--accent); }
+  .stat-rows {
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-row { display: flex; flex-direction: column; gap: 2px; }
+  .stat-key { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; }
+
+  /* ---- CORRELATION ---- */
+  .corr-wrap { overflow-x: auto; }
+  .corr-table { border-collapse: collapse; font-size: 0.75rem; font-family: var(--font-mono); }
+  .corr-table th, .corr-table td {
+    padding: 8px 10px;
+    text-align: center;
+    white-space: nowrap;
+    border: 1px solid var(--border);
+  }
+  .corr-table th { background: var(--surface2); color: var(--muted); }
+
+  /* ---- ERROR ---- */
+  .error-msg {
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    color: var(--danger);
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    margin-top: 16px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    DataView
+  </div>
+  <span class="badge">Analytics Dashboard</span>
+</header>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Analyzing your data…</div>
+</div>
+
+<div class="main">
+
+  <!-- UPLOAD SECTION -->
+  <div class="upload-section" id="uploadSection">
+    <div class="upload-hero">
+      <h1>Turn Data Into<br/>Insight Instantly</h1>
+      <p>Upload any CSV or Excel file and get a full analytics dashboard — stats, charts, and correlations in seconds.</p>
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="drop-icon">🗂️</span>
+      <h3>Drop your file here</h3>
+      <p>or click to browse from your computer</p>
+      <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      <input type="file" id="fileInput" class="file-input" accept=".csv,.xlsx,.xls"/>
+    </div>
+
+    <div class="formats">
+      <span class="format-tag">.CSV</span>
+      <span class="format-tag">.XLSX</span>
+      <span class="format-tag">.XLS</span>
+      <span class="format-tag">Up to 50MB</span>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="dash-header">
+      <div>
+        <h2>Dashboard</h2>
+        <span class="filename-badge" id="filenameLabel">—</span>
+      </div>
+      <button class="btn-new" onclick="resetDashboard()">← Upload New File</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+      <button class="tab-btn" onclick="switchTab('distribution')">Distributions</button>
+      <button class="tab-btn" onclick="switchTab('categories')">Categories</button>
+      <button class="tab-btn" onclick="switchTab('stats')">Statistics</button>
+      <button class="tab-btn" onclick="switchTab('correlation')">Correlation</button>
+      <button class="tab-btn" onclick="switchTab('data')">Raw Data</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="grid-auto" id="overviewCharts"></div>
+    </div>
+
+    <!-- DISTRIBUTION TAB -->
+    <div class="tab-content" id="tab-distribution">
+      <div class="grid-auto" id="histogramCharts"></div>
+    </div>
+
+    <!-- CATEGORIES TAB -->
+    <div class="tab-content" id="tab-categories">
+      <div class="grid-auto" id="catCharts"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div class="tab-content" id="tab-stats">
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+    <!-- CORRELATION TAB -->
+    <div class="tab-content" id="tab-correlation">
+      <div class="chart-card" id="corrSection"></div>
+    </div>
+
+    <!-- DATA TAB -->
+    <div class="tab-content" id="tab-data">
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <h3>Raw Data <span style="color:var(--muted);font-weight:400;font-size:0.8rem" id="rowCountLabel"></span></h3>
+          <input type="text" class="search-box" id="tableSearch" placeholder="Search rows…" oninput="filterTable(this.value)"/>
+        </div>
+        <div class="table-scroll">
+          <table id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+</div>
+
+<script>
+const COLORS = ['#4f8cff','#a78bfa','#34d399','#fb923c','#f472b6','#facc15','#38bdf8','#4ade80'];
+const ALPHAS = COLORS.map(c => c + '33');
+
+let chartInstances = [];
+let allRows = [];
+let allCols = [];
+
+// ---- FILE UPLOAD ----
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+dropZone.addEventListener('click', (e) => { if (e.target !== document.querySelector('.btn-upload')) fileInput.click(); });
+
+function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['csv','xlsx','xls'].includes(ext)) {
+    showError('Please upload a CSV or Excel (.xlsx/.xls) file.');
+    return;
+  }
+  const formData = new FormData();
+  formData.append('file', file);
+  showLoading(true);
+  hideError();
+
+  fetch('/upload', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      showLoading(false);
+      if (data.error) { showError(data.error); return; }
+      renderDashboard(data);
+    })
+    .catch(err => {
+      showLoading(false);
+      showError('Upload failed: ' + err.message);
+    });
+}
+
+function showLoading(v) {
+  document.getElementById('loading').classList.toggle('active', v);
+}
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function hideError() {
+  document.getElementById('errorMsg').classList.remove('show');
+}
+
+// ---- RENDER DASHBOARD ----
+function renderDashboard(data) {
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('filenameLabel').textContent = data.filename;
+
+  destroyCharts();
+  renderKPIs(data);
+  renderOverview(data);
+  renderHistograms(data);
+  renderCategories(data);
+  renderStats(data);
+  renderCorrelation(data);
+  renderTable(data);
+  switchTab('overview');
+}
+
+function resetDashboard() {
+  destroyCharts();
+  document.getElementById('uploadSection').style.display = 'flex';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function destroyCharts() {
+  chartInstances.forEach(c => c.destroy());
+  chartInstances = [];
+}
+
+// ---- KPIs ----
+function renderKPIs(data) {
+  const accentMap = [
+    { label: 'Total Rows', value: data.rows.toLocaleString(), sub: 'records', color: '#4f8cff' },
+    { label: 'Columns', value: data.cols, sub: 'fields', color: '#a78bfa' },
+    { label: 'Numeric Cols', value: data.numeric_cols.length, sub: 'analyzable', color: '#34d399' },
+    { label: 'Categorical', value: data.cat_cols.length, sub: 'text fields', color: '#fb923c' },
+    { label: 'Missing Values', value: data.missing_total.toLocaleString(), sub: data.missing_pct + '% of all cells', color: data.missing_pct > 10 ? '#f87171' : '#facc15' },
+  ];
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = accentMap.map(k => `
+    <div class="kpi-card" style="--accent-color:${k.color}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ---- OVERVIEW ----
+function renderOverview(data) {
+  const cont = document.getElementById('overviewCharts');
+  cont.innerHTML = '';
+
+  // Numeric column means bar
+  if (data.numeric_cols.length > 0) {
+    const cols = data.numeric_cols.slice(0,10);
+    const means = cols.map(c => data.stats[c]?.mean ?? 0);
+    cont.appendChild(makeChartCard('column-means', 'Column Means', 'Average value per numeric column', 'tall', id => {
+      const ctx = document.getElementById(id).getContext('2d');
+      const c = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: cols, datasets: [{ label: 'Mean', data: means, backgroundColor: COLORS.map(c=>c+'aa'), borderColor: COLORS, borderWidth: 1.5, borderRadius: 6 }] },
+        options: chartOpts('Mean Value')
+      });
+      chartInstances.push(c);
+    }));
+  }
+
+  // Missing per column
+  const missingData = data.columns.map(c => {
+    const s = data.stats[c];
+    return s ? s.nulls : 0;
+  });
+  if (missingData.some(v => v > 0)) {
+    const cols = data.columns.slice(0,12);
+    cont.appendChild(makeChartCard('missing-col', 'Missing Values Per Column', 'Null count per column', 'tall', id => {
+      const ctx = document.getElementById(id).getContext('2d');
+      const c = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: cols, datasets: [{ label: 'Nulls', data: cols.map(col => { const s = data.stats[col]; return s ? s.nulls : 0; }), backgroundColor: '#f8717155', borderColor: '#f87171', borderWidth: 1.5, borderRadius: 6 }] },
+        options: chartOpts('Missing Count')
+      });
+      chartInstances.push(c);
+    }));
+  }
+
+  // Column type distribution donut
+  const typeData = [data.numeric_cols.length, data.cat_cols.length, data.date_cols.length].filter((v,i) => v > 0);
+  const typeLabels = ['Numeric','Categorical','Datetime'].filter((v,i) => [data.numeric_cols.length, data.cat_cols.length, data.date_cols.length][i] > 0);
+  if (typeData.length > 1) {
+    cont.appendChild(makeChartCard('col-types', 'Column Types', 'Distribution of field types', '', id => {
+      const ctx = document.getElementById(id).getContext('2d');
+      const c = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: typeLabels, datasets: [{ data: typeData, backgroundColor: ['#4f8cff99','#a78bfa99','#34d39999'], borderColor: ['#4f8cff','#a78bfa','#34d399'], borderWidth: 2 }] },
+        options: { ...chartOpts(), cutout: '65%', plugins: { legend: { display: true, labels: { color: '#6b7394', font: { family: 'DM Mono', size: 11 } } } } }
+      });
+      chartInstances.push(c);
+    }));
+  }
+
+  if (cont.children.length === 0) {
+    cont.innerHTML = '<p style="color:var(--muted);padding:24px;">No numeric data found for overview charts.</p>';
+  }
+}
+
+// ---- HISTOGRAMS ----
+function renderHistograms(data) {
+  const cont = document.getElementById('histogramCharts');
+  cont.innerHTML = '';
+  const cols = Object.keys(data.histograms);
+  if (cols.length === 0) {
+    cont.innerHTML = '<p style="color:var(--muted);padding:24px;">No numeric columns found for histograms.</p>';
+    return;
+  }
+  cols.forEach((col, i) => {
+    const h = data.histograms[col];
+    cont.appendChild(makeChartCard('hist-' + i, col + ' — Distribution', 'Frequency histogram', '', id => {
+      const ctx = document.getElementById(id).getContext('2d');
+      const color = COLORS[i % COLORS.length];
+      const c = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: h.labels, datasets: [{ label: 'Count', data: h.values, backgroundColor: color + '55', borderColor: color, borderWidth: 1.5, borderRadius: 3 }] },
+        options: { ...chartOpts('Count'), plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 8, color: '#6b7394', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1e2436' } }, y: { ticks: { color: '#6b7394', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1e2436' } } } }
+      });
+      chartInstances.push(c);
+    }));
+  });
+}
+
+// ---- CATEGORIES ----
+function renderCategories(data) {
+  const cont = document.getElementById('catCharts');
+  cont.innerHTML = '';
+  const cols = Object.keys(data.cat_counts);
+  if (cols.length === 0) {
+    cont.innerHTML = '<p style="color:var(--muted);padding:24px;">No categorical columns found.</p>';
+    return;
+  }
+  cols.forEach((col, i) => {
+    const cc = data.cat_counts[col];
+    const isSmall = cc.labels.length <= 6;
+    const type = isSmall ? 'doughnut' : 'bar';
+    cont.appendChild(makeChartCard('cat-' + i, col, 'Top value distribution', '', id => {
+      const ctx = document.getElementById(id).getContext('2d');
+      const colors = COLORS.map(c => c + '99');
+      const borders = COLORS;
+      let c;
+      if (isSmall) {
+        c = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: cc.labels, datasets: [{ data: cc.values, backgroundColor: colors, borderColor: borders, borderWidth: 2 }] },
+          options: { ...chartOpts(), cutout: '55%', plugins: { legend: { display: true, position: 'right', labels: { color: '#6b7394', font: { family: 'DM Mono', size: 10 }, boxWidth: 12 } } } }
+        });
+      } else {
+        c = new Chart(ctx, {
+          type: 'bar',
+          data: { labels: cc.labels, datasets: [{ label: 'Count', data: cc.values, backgroundColor: COLORS[(i*3)%COLORS.length]+'77', borderColor: COLORS[(i*3)%COLORS.length], borderWidth: 1.5, borderRadius: 6 }] },
+          options: { indexAxis: 'y', ...chartOpts('Count'), plugins: { legend: { display: false } } }
+        });
+      }
+      chartInstances.push(c);
+    }));
+  });
+}
+
+// ---- STATS ----
+function renderStats(data) {
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = '';
+  const cols = data.numeric_cols;
+  if (cols.length === 0) {
+    grid.innerHTML = '<p style="color:var(--muted);padding:24px;">No numeric columns to show statistics for.</p>';
+    return;
+  }
+  cols.forEach(col => {
+    const s = data.stats[col];
+    if (!s) return;
+    const el = document.createElement('div');
+    el.className = 'stat-card';
+    el.innerHTML = `
+      <div class="stat-card-head">
+        <span class="stat-col-name">${col}</span>
+        <span class="type-tag type-num">Numeric</span>
+      </div>
+      <div class="stat-rows">
+        <div class="stat-row"><span class="stat-key">Mean</span><span class="stat-val" style="color:#4f8cff">${fmt(s.mean)}</span></div>
+        <div class="stat-row"><span class="stat-key">Median</span><span class="stat-val" style="color:#a78bfa">${fmt(s.median)}</span></div>
+        <div class="stat-row"><span class="stat-key">Std Dev</span><span class="stat-val" style="color:#34d399">${fmt(s.std)}</span></div>
+        <div class="stat-row"><span class="stat-key">Min</span><span class="stat-val" style="color:#fb923c">${fmt(s.min)}</span></div>
+        <div class="stat-row"><span class="stat-key">Max</span><span class="stat-val" style="color:#f472b6">${fmt(s.max)}</span></div>
+        <div class="stat-row"><span class="stat-key">Q1 (25%)</span><span class="stat-val" style="color:#facc15">${fmt(s.q25)}</span></div>
+        <div class="stat-row"><span class="stat-key">Q3 (75%)</span><span class="stat-val" style="color:#38bdf8">${fmt(s.q75)}</span></div>
+        <div class="stat-row"><span class="stat-key">Missing</span><span class="stat-val" style="color:${s.nulls>0?'#f87171':'#6b7394'}">${s.nulls}</span></div>
+      </div>`;
+    grid.appendChild(el);
+  });
+}
+
+// ---- CORRELATION ----
+function renderCorrelation(data) {
+  const cont = document.getElementById('corrSection');
+  if (!data.correlation || data.correlation.cols.length < 2) {
+    cont.innerHTML = '<p style="color:var(--muted);padding:24px;">Need at least 2 numeric columns for correlation analysis.</p>';
+    return;
+  }
+  const { cols, matrix } = data.correlation;
+  const canvasId = 'corr-heatmap';
+  cont.innerHTML = `
+    <div class="chart-title">Correlation Heatmap</div>
+    <div class="chart-sub">Pearson correlation between numeric columns (-1 to +1)</div>
+    <div class="corr-wrap">
+      <canvas id="${canvasId}" height="320"></canvas>
+    </div>`;
+
+  // Build heatmap using a bar chart workaround — use scatter + custom render
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  const n = cols.length;
+  const heatData = [];
+  const bgColors = [];
+  for (let r = 0; r < n; r++) {
+    for (let c2 = 0; c2 < n; c2++) {
+      const v = matrix[r][c2] ?? 0;
+      heatData.push({ x: c2, y: r, v });
+    }
+  }
+
+  const chart = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        data: heatData,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const d = ctx.raw;
+              return `${cols[d.y]} × ${cols[d.x]}: ${d.v.toFixed(3)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { type: 'linear', min: -0.5, max: n-0.5, ticks: { callback: v => cols[Math.round(v)] || '', stepSize: 1, color: '#6b7394', font: { family: 'DM Mono', size: 10 } }, grid: { display: false } },
+        y: { type: 'linear', min: -0.5, max: n-0.5, ticks: { callback: v => cols[Math.round(v)] || '', stepSize: 1, color: '#6b7394', font: { family: 'DM Mono', size: 10 } }, grid: { display: false } }
+      }
+    },
+    plugins: [{
+      id: 'heatmap',
+      afterDatasetsDraw(chart) {
+        const { ctx, scales: { x, y } } = chart;
+        const cellW = x.getPixelForValue(1) - x.getPixelForValue(0);
+        const cellH = y.getPixelForValue(1) - y.getPixelForValue(0);
+        heatData.forEach(({ x: cx, y: cy, v }) => {
+          const px = x.getPixelForValue(cx) - cellW/2;
+          const py = y.getPixelForValue(cy) - Math.abs(cellH)/2;
+          const alpha = Math.abs(v);
+          const r = v > 0 ? 79 : 248;
+          const g = v > 0 ? 140 : 113;
+          const b = v > 0 ? 255 : 113;
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha*0.8})`;
+          ctx.fillRect(px+2, py+2, cellW-4, Math.abs(cellH)-4);
+          ctx.fillStyle = alpha > 0.3 ? '#e8eaf2' : '#6b7394';
+          ctx.font = '10px DM Mono';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(v.toFixed(2), x.getPixelForValue(cx), y.getPixelForValue(cy));
+        });
+      }
+    }]
+  });
+  chartInstances.push(chart);
+}
+
+// ---- TABLE ----
+function renderTable(data) {
+  allRows = data.sample;
+  allCols = data.columns;
+  document.getElementById('rowCountLabel').textContent = `(showing ${data.sample.length} of ${data.rows} rows)`;
+  buildTable(allRows);
+}
+
+function buildTable(rows) {
+  const head = document.getElementById('tableHead');
+  const body = document.getElementById('tableBody');
+  head.innerHTML = '<tr>' + allCols.map(c => `<th onclick="sortTable('${c}')">${c} ↕</th>`).join('') + '</tr>';
+  body.innerHTML = rows.map(row =>
+    '<tr>' + allCols.map(c => {
+      const v = row[c];
+      return v === null || v === undefined || v === '' ? `<td class="null-cell">null</td>` : `<td title="${v}">${v}</td>`;
+    }).join('') + '</tr>'
+  ).join('');
+}
+
+function filterTable(q) {
+  if (!q) { buildTable(allRows); return; }
+  const ql = q.toLowerCase();
+  const filtered = allRows.filter(row => allCols.some(c => String(row[c] ?? '').toLowerCase().includes(ql)));
+  buildTable(filtered);
+}
+
+let sortAsc = {};
+function sortTable(col) {
+  sortAsc[col] = !sortAsc[col];
+  const sorted = [...allRows].sort((a, b) => {
+    const av = a[col] ?? '';
+    const bv = b[col] ?? '';
+    if (typeof av === 'number' && typeof bv === 'number') return sortAsc[col] ? av - bv : bv - av;
+    return sortAsc[col] ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+  });
+  buildTable(sorted);
+}
+
+// ---- HELPERS ----
+function chartOpts(yLabel) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { bodyFont: { family: 'DM Mono' }, titleFont: { family: 'DM Mono' } } },
+    scales: {
+      x: { ticks: { color: '#6b7394', font: { family: 'DM Mono', size: 10 }, maxTicksLimit: 10 }, grid: { color: '#1e2436' } },
+      y: { ticks: { color: '#6b7394', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1e2436' }, title: yLabel ? { display: false } : undefined }
+    }
+  };
+}
+
+function makeChartCard(id, title, sub, heightClass, drawFn) {
+  const div = document.createElement('div');
+  div.className = 'chart-card';
+  div.innerHTML = `
+    <div class="chart-title">${title}</div>
+    <div class="chart-sub">${sub}</div>
+    <div class="chart-wrap ${heightClass}"><canvas id="c-${id}"></canvas></div>`;
+  setTimeout(() => drawFn('c-' + id), 30);
+  return div;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const names = ['overview','distribution','categories','stats','correlation','data'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(el => {
+    el.classList.toggle('active', el.id === 'tab-' + name);
+  });
+}
+
+function fmt(v) {
+  if (v === null || v === undefined) return '—';
+  if (Math.abs(v) >= 1e6) return (v/1e6).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1e3) return (v/1e3).toFixed(2) + 'K';
+  return Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 });
+}
+</script>
+</body>
+</html>
